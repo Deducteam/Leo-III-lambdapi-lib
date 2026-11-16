@@ -120,9 +120,24 @@ symbol normAsso_∧ ≔ #repeat (#rewrite "" "" [prop] ∧_assoc);
 
 symbol allCNFids_list ≔ ((#rewrite "" "" [prop] deMorgan_∧) ⸬ (#rewrite "" "" [prop] deMorgan_∨) ⸬ (#rewrite "" "" [prop] ⇒=∨) ⸬ (#rewrite "" "" [prop] ¬⇒=∧¬) ⸬ (#and (#rewrite "" "" [prop] ∧∨_dist_l) normAsso) ⸬ (#and (#rewrite "" "" [prop] ∧∨_dist_r) normAsso) ⸬ (#rewrite "" "" ¬¬ₑ_eq) ⸬ (#rewrite "" "" [prop] ∨_assoc) ⸬ (#rewrite "" "" [prop] ∧_assoc) ⸬ □);
 
+symbol allCNFids_pattern ≔ ((λ pat: String, (#and (#rewrite "" pat [prop] deMorgan_∧) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] deMorgan_∨) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] ⇒=∨) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] ¬⇒=∧¬) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#and (#rewrite "" pat [prop] ∧∨_dist_l) normAsso) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#and (#rewrite "" pat [prop] ∧∨_dist_r) normAsso) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat ¬¬ₑ_eq) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] ∨_assoc) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] ∧_assoc) (#try #simplify_beta))) ⸬ □);
+
+
 symbol boolIds ≔ (applyAny allCNFids_list);
 
+symbol boolIds_pattern (pattern: String) ≔ (applyAnyAtPos pattern allCNFids_pattern);
+
 symbol onlyBoolIds ≔ #and (#repeat boolIds) #reflexivity;
+
+symbol onlyBoolIds_pattern (pattern: String) ≔ #and (#repeat (boolIds_pattern pattern)) #reflexivity;
 
 
 // skolemisazion

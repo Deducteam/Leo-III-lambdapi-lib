@@ -3,9 +3,9 @@
 Library on Meta-Theorems for Disjunctions and Conjunctions
 ---------------------------------------------------------------------------
 
-This file contains additions to the standard library file Disj.lp.
-In particular, it encodes a theorem for removing ⊥ from clauses and an
-n-ary version of the transformation theorem.
+This file contains lemmas for transforming disjunction and conjunction
+proofs, including removing ⊥ from clauses, n-ary transformations, and
+lifting a proof transformation through one side of a connective.
 ---------------------------------------------------------------------------
 */
 
@@ -107,3 +107,31 @@ end;
 
 assert l0 l1 l2 l3 l1' l1'' ⊢ transform_n [l1] (l0 ⸬ □) (l1' ⸬ l1'' ⸬ □) (l2 ⸬ l3 ⸬ □): 
     (π (l1 ⇒ (l1' ∨ l1''))) →  π (l0 ∨ l1 ∨ l2 ∨ l3) → π (l0 ∨ l1' ∨ l1'' ∨ l2 ∨ l3);
+
+/******************************************************************************
+*  Lifting through a Binary Connective
+******************************************************************************/
+
+opaque symbol mapAndLeft [a p q : Prop] : (π p → π q) → π (p ∧ a) → π (q ∧ a) ≔
+begin
+  assume a p q f h;
+  refine ∧ᵢ (f (∧ₑ₁ h)) (∧ₑ₂ h);
+end;
+
+opaque symbol mapAndRight [a p q : Prop] : (π p → π q) → π (a ∧ p) → π (a ∧ q) ≔
+begin
+  assume a p q f h;
+  refine ∧ᵢ (∧ₑ₁ h) (f (∧ₑ₂ h));
+end;
+
+opaque symbol mapOrLeft [a p q : Prop] : (π p → π q) → π (p ∨ a) → π (q ∨ a) ≔
+begin
+  assume a p q f h;
+  refine ∨ₑ h (λ hp, ∨ᵢ₁ (f hp)) (λ ha, ∨ᵢ₂ ha);
+end;
+
+opaque symbol mapOrRight [a p q : Prop] : (π p → π q) → π (a ∨ p) → π (a ∨ q) ≔
+begin
+  assume a p q f h;
+  refine ∨ₑ h (λ ha, ∨ᵢ₁ ha) (λ hp, ∨ᵢ₂ (f hp));
+end;

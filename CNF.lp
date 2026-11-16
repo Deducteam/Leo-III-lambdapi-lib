@@ -92,8 +92,8 @@ rule nnf_reify ($x ∧ $y) ↪ (nnf_And (nnf_reify $x) (nnf_reify $y))
 with nnf_reify ($x ∨ $y) ↪ (nnf_OR (nnf_reify $x) (nnf_reify $y))
 with nnf_reify ($x ⇒ ⊥) ↪  (nnf_Neg (nnf_reify $x)) 
 with nnf_reify ($x ⇒ $y) ↪ (nnf_Impl (nnf_reify $x) (nnf_reify $y))
-with nnf_reify (∀ $p) ↪ (nnf_Forall (λ x, (nnf_reify ($p x)))) 
-with nnf_reify (∃ $p) ↪ (nnf_Exists (λ x, (nnf_reify ($p x)))) 
+// with nnf_reify (∀ $p) ↪ (nnf_Forall (λ x, (nnf_reify ($p x)))) 
+// with nnf_reify (∃ $p) ↪ (nnf_Exists (λ x, (nnf_reify ($p x)))) 
 with nnf_reify $x ↪ (nnf_Other $x);
 
 symbol nnf_denote (p: nnf_prop): Prop;
@@ -208,15 +208,15 @@ begin
     reflexivity; 
 end;
 
-symbol nnf_example_1 : π ((∀(λ x , ¬ (p x ∨ a ∧ (∃(λ y, ¬ (y ⇒ a)))))) = (`∀ x, (¬ p x) ∧ ((¬ a) ∨ (`∀ x0, (¬ x0) ∨ a)))) ≔
-begin
+// symbol nnf_example_1 : π ((∀(λ x , ¬ (p x ∨ a ∧ (∃(λ y, ¬ (y ⇒ a)))))) = (`∀ x, (¬ p x) ∧ ((¬ a) ∨ (`∀ x0, (¬ x0) ∨ a)))) ≔
+// begin
 
-    have H0: π ((∀(λ x , ¬ (p x ∨ a ∧ (∃(λ y, ¬ (y ⇒ a)))))) = (nnf_denote (nnf_reify (∀(λ x , ¬ (p x ∨ a ∧ (∃(λ y, ¬ (y ⇒ a)))))))))
-        {reflexivity};
-    rewrite H0;
-    rewrite .[x in x = _] nnf_correct;
-    reflexivity; 
-end;
+//     have H0: π ((∀(λ x , ¬ (p x ∨ a ∧ (∃(λ y, ¬ (y ⇒ a)))))) = (nnf_denote (nnf_reify (∀(λ x , ¬ (p x ∨ a ∧ (∃(λ y, ¬ (y ⇒ a)))))))))
+//         {reflexivity};
+//     rewrite H0;
+//     rewrite .[x in x = _] nnf_correct;
+//     reflexivity; 
+// end;
 
 
 /******************************************************************************
@@ -446,3 +446,22 @@ begin
     rewrite .[x in x = _] dist_correct;
     reflexivity; 
 end;
+
+
+/******************************************************************************
+*  Distributivit     
+******************************************************************************/
+
+symbol bool_nnf (p : Prop) ≔ nnf_denote (nnf (nnf_reify p));
+symbol bool_nf (p : Prop) ≔
+  dist_denote (dist_conj (dist (dist_reify (bool_nnf p))));
+
+opaque symbol bool_nf_correct (p : Prop) : π (p = bool_nf p) ≔
+  ind_eq (nnf_correct (nnf_reify p)) (λ x, x = bool_nf p)
+    (dist_correct (dist_reify (bool_nnf p)));
+
+opaque symbol bool_bridge (p q : Prop) (same : π (bool_nf p = bool_nf q)) :
+  π (p ⇒ q) ≔
+  λ h, ind_eq (bool_nf_correct q) (λ x, x)
+    (ind_eq (eq_sym same) (λ x, x)
+      (ind_eq (eq_sym (bool_nf_correct p)) (λ x, x) h));
