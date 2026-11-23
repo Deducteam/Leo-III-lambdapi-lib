@@ -55,7 +55,7 @@ symbol applyAny : 𝕃 tactic → Tactic;
  
  symbol applyAllSimplifications ≔ #repeat (applyAny listOfAllSimpRules #orelse #simplify_beta);
 
- symbol applyAllSimplificationsOnce ≔ applyAny listOfAllSimpRules;
+ symbol applyAllSimplificationsOnce ≔ applyAny listOfAllSimpRules #orelse (#simplify_beta #orelse (#refine "λ openSimpGoal, openSimpGoal"));
 
  // version of the tactic also applying the arithmatic rules
 
@@ -70,7 +70,7 @@ symbol applyAny : 𝕃 tactic → Tactic;
 
  symbol applyAllSimplificationsWithArithmatic ≔ #repeat ((applyAny listOfAllSimpRules #orelse applyAny listOfAllArithRules) #orelse #simplify_beta);
 
- symbol applyAllSimplificationsWithArithmaticOnce ≔ (applyAny listOfAllSimpRules #orelse applyAny listOfAllArithRules);
+ symbol applyAllSimplificationsWithArithmaticOnce ≔ (applyAny listOfAllSimpRules #orelse applyAny listOfAllArithRules #orelse (#simplify_beta #orelse (#refine "λ openSimpGoal, openSimpGoal")));
 
 /******************************************************************************
 *  Definition of Leo-III literal normalization
