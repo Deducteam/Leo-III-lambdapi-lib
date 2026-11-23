@@ -10,7 +10,7 @@ clean:
 	rm -f $(OBJ)
 
 install: $(OBJ)
-	lambdapi install lambdapi.pkg $(SRC) $(OBJ)
+	lambdapi install
 
 uninstall:
-	lambdapi uninstall lambdapi.pkg
+	lambdapi uninstall
