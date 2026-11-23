@@ -80,9 +80,7 @@ inductive nnf_prop: TYPE ≔
 | nnf_Neg: nnf_prop → nnf_prop
 | nnf_And: nnf_prop → nnf_prop → nnf_prop
 | nnf_OR: nnf_prop → nnf_prop → nnf_prop
-| nnf_Impl: nnf_prop → nnf_prop → nnf_prop
-| nnf_Forall [a : Set] : (τ a → nnf_prop) → nnf_prop
-| nnf_Exists [a : Set] : (τ a → nnf_prop) → nnf_prop;
+| nnf_Impl: nnf_prop → nnf_prop → nnf_prop;
 
 symbol nnf_propS: Set;
 rule τ nnf_propS ↪ nnf_prop;
@@ -92,8 +90,6 @@ rule nnf_reify ($x ∧ $y) ↪ (nnf_And (nnf_reify $x) (nnf_reify $y))
 with nnf_reify ($x ∨ $y) ↪ (nnf_OR (nnf_reify $x) (nnf_reify $y))
 with nnf_reify ($x ⇒ ⊥) ↪  (nnf_Neg (nnf_reify $x)) 
 with nnf_reify ($x ⇒ $y) ↪ (nnf_Impl (nnf_reify $x) (nnf_reify $y))
-// with nnf_reify (∀ $p) ↪ (nnf_Forall (λ x, (nnf_reify ($p x)))) 
-// with nnf_reify (∃ $p) ↪ (nnf_Exists (λ x, (nnf_reify ($p x)))) 
 with nnf_reify $x ↪ (nnf_Other $x);
 
 symbol nnf_denote (p: nnf_prop): Prop;
@@ -101,8 +97,6 @@ rule nnf_denote (nnf_And $x $y) ↪  (nnf_denote $x) ∧ (nnf_denote $y)
 with nnf_denote (nnf_Neg $x) ↪  ¬ (nnf_denote $x)
 with nnf_denote (nnf_OR $x $y) ↪  (nnf_denote $x) ∨ (nnf_denote $y)
 with nnf_denote (nnf_Impl $x $y) ↪  (nnf_denote $x) ⇒ (nnf_denote $y)
-with nnf_denote (nnf_Forall $p) ↪  ∀(λ x, nnf_denote ($p x))
-with nnf_denote (nnf_Exists $p) ↪  ∃(λ x, nnf_denote ($p x))
 with nnf_denote (nnf_Other $i) ↪ $i;
 
 symbol nnf: nnf_prop → nnf_prop;
@@ -110,18 +104,10 @@ rule nnf (nnf_Neg (nnf_Neg $x)) ↪ nnf $x //Dne
 with nnf (nnf_Neg (nnf_Impl $x $y)) ↪ nnf_And (nnf $x) (nnf (nnf_Neg $y)) // Imp_neg
 with nnf (nnf_Neg (nnf_And $x $y)) ↪ nnf_OR (nnf (nnf_Neg $x)) (nnf (nnf_Neg $y)) // Demorgan_∧ 
 with nnf (nnf_Neg (nnf_OR $x $y)) ↪ nnf_And (nnf (nnf_Neg $x)) (nnf (nnf_Neg $y)) // Demorgan_∨
-with nnf (nnf_Neg (nnf_Forall (λ x, $F.[x]))) ↪ (nnf_Exists ((λ x, nnf (nnf_Neg $F.[x])))) // Neg_All
-with nnf (nnf_Neg (nnf_Forall (λ x, $F.[]))) ↪ nnf (nnf_Neg $F.[]) // Eliminate quantifier
-with nnf (nnf_Neg (nnf_Exists (λ x, $F.[x]))) ↪ (nnf_Forall (λ x,nnf (nnf_Neg $F.[x]))) // Neg_Ex
-with nnf (nnf_Neg (nnf_Exists (λ x, $F.[]))) ↪ nnf (nnf_Neg $F.[]) // Eliminate quantifier
 with nnf (nnf_Neg (nnf_Other $x)) ↪ (nnf_Neg (nnf_Other $x))
 with nnf (nnf_Impl $x $y) ↪ nnf_OR (nnf (nnf_Neg $x)) (nnf $y) // Imp
 with nnf (nnf_OR $x $y) ↪ nnf_OR (nnf $x) (nnf $y)
 with nnf (nnf_And $x $y) ↪ nnf_And (nnf $x) (nnf $y)
-with nnf (nnf_Forall (λ x, $F.[x])) ↪ (nnf_Forall (λ x, nnf $F.[x]))
-with nnf (nnf_Forall (λ x, $F.[])) ↪ (nnf $F.[])
-with nnf (nnf_Exists (λ x, $F.[x])) ↪ (nnf_Exists (λ x, nnf $F.[x]))
-with nnf (nnf_Exists (λ x, $F.[])) ↪ (nnf $F.[])
 with nnf (nnf_Other $x) ↪ nnf_Other $x;
 
 
@@ -147,21 +133,6 @@ begin
         {simplify; assume x0 h0 x1 h1;
         rewrite left h0; rewrite left h1;
         repeat rewrite  ¬_exp; rewrite deMorgan_∨; rewrite ¬¬ₑ_eq; reflexivity}  
-        {assume a h0 h1; rewrite eta_exp h0; simplify; 
-        rewrite  ¬_exp; rewrite ¬∀=∃¬; simplify rule off;
-        refine propExt (`∃ x, ¬ (nnf_denote (nnf (h0 x)))) (`∃ x, nnf_denote (nnf (nnf_Neg (h0 x)))) _ _
-            {assume h2; refine ∃ₑ h2 _; assume y h3;
-            have H0 : π (nnf_denote (nnf (nnf_Neg (h0 y))))
-                {rewrite left h1 y; refine h3};
-            refine ∃ᵢ y H0}
-            {assume h2; refine ∃ₑ h2 _; assume y h3;
-            have H0 : π ( ¬ (nnf_denote (nnf (h0 y)))) 
-                {rewrite h1 y; refine h3};
-            refine ∃ᵢ y H0}}
-        {assume a f h0; rewrite eta_exp f; simplify; rewrite  ¬_exp; rewrite ¬∃=∀¬; simplify rule off;
-        refine propExt (`∀ x, ¬ (nnf_denote (nnf (f x)))) (`∀ x, nnf_denote (nnf (nnf_Neg (f x)))) _ _
-            {assume h1 y; rewrite left h0 y; refine h1 y}
-            {assume h1 y; rewrite h0 y; refine h1 y}}      
 end;
 
 
@@ -179,20 +150,6 @@ begin
         reflexivity}
         {assume x h0 y h1; simplify; rewrite left nnf_denote_correct_Neg; rewrite left h0; 
         rewrite left h1; rewrite ⇒=∨; reflexivity}
-        {assume a f h0; simplify; rewrite eta_exp f; simplify; 
-        refine propExt (`∀ x, nnf_denote ((λ y, f y) x)) (nnf_denote (nnf (nnf_Forall (λ y, f y)))) _ _ 
-            {assume h1 z; rewrite left (h0 z) ; refine h1 z}
-            {assume h1 z; rewrite (h0 z) ; refine h1 z}}
-        {assume a f h0; rewrite eta_exp f; simplify;
-        refine propExt (`∃ x, nnf_denote (f x)) (`∃ x, nnf_denote (nnf (f x))) _ _ 
-            {assume h1; refine ∃ₑ h1 _; assume y h2;
-            have H0 : π (nnf_denote (nnf (f y)))
-                {rewrite left h0 y; refine h2};
-            refine ∃ᵢ y H0}
-            {assume h1; refine ∃ₑ h1 _; assume y h2;
-            have H0 : π (nnf_denote (f y))
-                {rewrite h0 y; refine h2};
-            refine ∃ᵢ y H0}}
 end;
 
 
