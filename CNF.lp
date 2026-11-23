@@ -1,17 +1,18 @@
 /* 
 ---------------------------------------------------------------------------
-Library on proving the normalisazion to CNF by reflection
+Library on proving normalization to CNF by reflection
 ---------------------------------------------------------------------------
 
 Overview
 --------
-This file contains a (partial) encoding of the Leo-III clausification
-procedure. The encoding relies on proof by reflection:
+This file verifies the Boolean transformations in Leo-III clausification
+using proof by reflection:
 
   1. Formulas from the standard library are reified into a 
      dedicated representation.
-  2. Normalization rules are executed computationally using rewrite rules.
-  3. The normalized formulas are interpreted back into Prop.
+  2. NNF is computed with a polarity argument, then its tree is translated
+     directly to the syntax used by the distributivity stage.
+  3. Distributivity computes a list of clauses, interpreted back into Prop.
   4. Correctness theorems connect computation with logical equivalence.
 
 
@@ -23,17 +24,11 @@ The clausification pipeline is decomposed into independent transformations:
 ** 1. Negation Normal Form (NNF)
      - Push negations inward (De Morgan, double negation elimination)
      - Eliminate implications
-     - Transform quantifiers under negation
+     - Quantified propositions remain atomic leaves
 
-** 2. Quantifier Generalization (Work in Progress)
-     - Lift universal quantifiers to outer scope
-
-** 3. Distributivity
+** 2. Distributivity
      - Rewrite disjunctions over conjunctions
      - Construct conjunctions of disjunctions
-
-** 4. Associativity / Structural Normalization (Work in Progress)
-     - Canonical restructuring of boolean connectives
 
 Each phase is verified independently via reflection lemmas.
 
@@ -51,9 +46,9 @@ Contents
 Notes
 -----
 
-This encoding is currently experimental and not yet integrated into the
-full proof translation pipeline. Future work will extend the missing
-clausification phases and connect them to the Leo-III backend.
+Leo-III uses bool_bridge to verify Boolean implication steps by checking
+equality of the computed normal forms. Quantifier transformations are
+verified separately, outside this Boolean normalization.
 
 ---------------------------------------------------------------------------
 */
@@ -99,57 +94,94 @@ with nnf_denote (nnf_OR $x $y) ↪  (nnf_denote $x) ∨ (nnf_denote $y)
 with nnf_denote (nnf_Impl $x $y) ↪  (nnf_denote $x) ⇒ (nnf_denote $y)
 with nnf_denote (nnf_Other $i) ↪ $i;
 
-symbol nnf: nnf_prop → nnf_prop;
-rule nnf (nnf_Neg (nnf_Neg $x)) ↪ nnf $x //Dne
-with nnf (nnf_Neg (nnf_Impl $x $y)) ↪ nnf_And (nnf $x) (nnf (nnf_Neg $y)) // Imp_neg
-with nnf (nnf_Neg (nnf_And $x $y)) ↪ nnf_OR (nnf (nnf_Neg $x)) (nnf (nnf_Neg $y)) // Demorgan_∧ 
-with nnf (nnf_Neg (nnf_OR $x $y)) ↪ nnf_And (nnf (nnf_Neg $x)) (nnf (nnf_Neg $y)) // Demorgan_∨
-with nnf (nnf_Neg (nnf_Other $x)) ↪ (nnf_Neg (nnf_Other $x))
-with nnf (nnf_Impl $x $y) ↪ nnf_OR (nnf (nnf_Neg $x)) (nnf $y) // Imp
-with nnf (nnf_OR $x $y) ↪ nnf_OR (nnf $x) (nnf $y)
-with nnf (nnf_And $x $y) ↪ nnf_And (nnf $x) (nnf $y)
-with nnf (nnf_Other $x) ↪ nnf_Other $x;
+// Polarity records whether we normalize the formula or its negation. This lets
+// every recursive call work on an existing child of the input formula.
+inductive nnf_polarity : TYPE ≔
+| nnf_positive : nnf_polarity
+| nnf_negative : nnf_polarity;
 
+symbol nnf_polarityS : Set;
+rule τ nnf_polarityS ↪ nnf_polarity;
 
-// Lemma
+symbol nnf_flip : nnf_polarity → nnf_polarity;
+rule nnf_flip nnf_positive ↪ nnf_negative
+with nnf_flip nnf_negative ↪ nnf_positive;
 
-symbol nnf_denote_correct_Neg x : 
-    π ((¬ (nnf_denote (nnf x))) = (nnf_denote (nnf (nnf_Neg x))))≔
+symbol nnf_with_polarity : nnf_polarity → nnf_prop → nnf_prop;
+rule nnf_with_polarity nnf_positive (nnf_Other $p) ↪ nnf_Other $p
+with nnf_with_polarity nnf_negative (nnf_Other $p) ↪ nnf_Neg (nnf_Other $p)
+with nnf_with_polarity $polarity (nnf_Neg $x) ↪
+    nnf_with_polarity (nnf_flip $polarity) $x
+with nnf_with_polarity nnf_positive (nnf_And $x $y) ↪
+    nnf_And (nnf_with_polarity nnf_positive $x) (nnf_with_polarity nnf_positive $y)
+with nnf_with_polarity nnf_negative (nnf_And $x $y) ↪
+    nnf_OR (nnf_with_polarity nnf_negative $x) (nnf_with_polarity nnf_negative $y)
+with nnf_with_polarity nnf_positive (nnf_OR $x $y) ↪
+    nnf_OR (nnf_with_polarity nnf_positive $x) (nnf_with_polarity nnf_positive $y)
+with nnf_with_polarity nnf_negative (nnf_OR $x $y) ↪
+    nnf_And (nnf_with_polarity nnf_negative $x) (nnf_with_polarity nnf_negative $y)
+with nnf_with_polarity nnf_positive (nnf_Impl $x $y) ↪
+    nnf_OR (nnf_with_polarity nnf_negative $x) (nnf_with_polarity nnf_positive $y)
+with nnf_with_polarity nnf_negative (nnf_Impl $x $y) ↪
+    nnf_And (nnf_with_polarity nnf_positive $x) (nnf_with_polarity nnf_negative $y);
+
+// Keep the original entry point for callers that normalize a formula positively.
+symbol nnf (x : nnf_prop) ≔ nnf_with_polarity nnf_positive x;
+
+// This interpretation is only used to state correctness for both polarities.
+symbol nnf_polarity_denote : nnf_polarity → Prop → Prop;
+rule nnf_polarity_denote nnf_positive $p ↪ $p
+with nnf_polarity_denote nnf_negative $p ↪ ¬ $p;
+
+// Induction on the formula gives both polarity cases for each child, so the
+// negation case simply switches to the corresponding induction hypothesis.
+symbol nnf_with_polarity_correct (x : nnf_prop) :
+    π (∀ [nnf_polarityS] (λ polarity,
+       nnf_polarity_denote polarity (nnf_denote x) =
+       nnf_denote (nnf_with_polarity polarity x))) ≔
 begin
-    have ¬_exp: Π x , π ((x ⇒ ⊥) = ¬ x) {reflexivity};
+    have ¬_exp : Π p, π ((p ⇒ ⊥) = ¬ p) {reflexivity};
     induction
-        {reflexivity}
-        {assume x0 h0; rewrite left h0; repeat rewrite ¬_exp;
-        rewrite ¬¬ₑ_eq (nnf_denote (nnf x0)); 
-        reflexivity}
-        {simplify; assume x0 h0 x1 h1;
-        rewrite left h0; rewrite left h1;
-        repeat rewrite  ¬_exp; rewrite deMorgan_∧; 
-        reflexivity}
-        {simplify; assume x0 h0 x1 h1;
-        rewrite left h0; rewrite left h1;
-        repeat rewrite  ¬_exp; rewrite deMorgan_∨; 
-        reflexivity}
-        {simplify; assume x0 h0 x1 h1;
-        rewrite left h0; rewrite left h1;
-        repeat rewrite  ¬_exp; rewrite deMorgan_∨; rewrite ¬¬ₑ_eq; reflexivity}  
+        {assume p; induction
+            {reflexivity}
+            {reflexivity}}
+        {assume x h; induction
+            {refine h nnf_negative}
+            {simplify; repeat rewrite ¬_exp;
+             rewrite ¬¬ₑ_eq; refine h nnf_positive}}
+        {assume x hx y hy; induction
+            {simplify; rewrite left (hx nnf_positive); rewrite left (hy nnf_positive);
+             reflexivity}
+            {simplify; repeat rewrite ¬_exp;
+             rewrite deMorgan_∧; rewrite left (hx nnf_negative);
+             rewrite left (hy nnf_negative); reflexivity}}
+        {assume x hx y hy; induction
+            {simplify; rewrite left (hx nnf_positive); rewrite left (hy nnf_positive);
+             reflexivity}
+            {simplify; repeat rewrite ¬_exp;
+             rewrite deMorgan_∨; rewrite left (hx nnf_negative);
+             rewrite left (hy nnf_negative); reflexivity}}
+        {assume x hx y hy; induction
+            {simplify; repeat rewrite ¬_exp;
+             rewrite ⇒=∨; rewrite left (hx nnf_negative);
+             rewrite left (hy nnf_positive); reflexivity}
+            {simplify; repeat rewrite ¬_exp;
+             rewrite ⇒=∨; rewrite deMorgan_∨; rewrite ¬¬ₑ_eq;
+             rewrite left (hx nnf_positive); rewrite left (hy nnf_negative);
+             reflexivity}}
 end;
 
+// Preserve the original correctness statements as specializations of the new
+// theorem; callers do not need to know about the polarity argument.
+symbol nnf_correct x : π (nnf_denote x = nnf_denote (nnf x)) ≔
+    nnf_with_polarity_correct x nnf_positive;
 
-// Correctness Theorem 
-
-symbol nnf_correct x : π (nnf_denote x = nnf_denote (nnf x))≔
+symbol nnf_denote_correct_Neg x :
+    π ((¬ (nnf_denote (nnf x))) = (nnf_denote (nnf (nnf_Neg x)))) ≔
 begin
-    induction
-        {simplify; reflexivity}
-        {assume x h0; rewrite left nnf_denote_correct_Neg; rewrite left h0; simplify; 
-        reflexivity}
-        {assume x h0 y h1; simplify; rewrite left h0; rewrite left h1; 
-        reflexivity}
-        {assume x h0 y h1; simplify; rewrite left h0; rewrite left h1; 
-        reflexivity}
-        {assume x h0 y h1; simplify; rewrite left nnf_denote_correct_Neg; rewrite left h0; 
-        rewrite left h1; rewrite ⇒=∨; reflexivity}
+    assume x;
+    rewrite left (nnf_correct x);
+    refine nnf_with_polarity_correct x nnf_negative;
 end;
 
 
@@ -177,7 +209,7 @@ end;
 
 
 /******************************************************************************
-*  Distributivit     
+*  Distributivity
 ******************************************************************************/
 
 // Setup
@@ -199,6 +231,29 @@ symbol dist_denote: dist_prop → Prop;
 rule dist_denote (dist_And $x $y) ↪ (dist_denote $x) ∧ (dist_denote $y)
 with dist_denote (dist_Or $x $y) ↪ (dist_denote $x) ∨ (dist_denote $y)
 with dist_denote (dist_Other $x) ↪ $x;
+
+// Translate the NNF tree directly instead of interpreting it into Prop and
+// reifying it again. After normalization, negations only wrap atomic leaves
+// and implications are absent. The remaining cases make the function total
+// on nnf_prop and let us prove its meaning without a normal-form precondition.
+symbol nnf_to_dist : nnf_prop → dist_prop;
+rule nnf_to_dist (nnf_Other $p) ↪ dist_Other $p
+with nnf_to_dist (nnf_And $x $y) ↪ dist_And (nnf_to_dist $x) (nnf_to_dist $y)
+with nnf_to_dist (nnf_OR $x $y) ↪ dist_Or (nnf_to_dist $x) (nnf_to_dist $y)
+with nnf_to_dist (nnf_Neg $x) ↪ dist_Other (¬ (dist_denote (nnf_to_dist $x)))
+with nnf_to_dist (nnf_Impl $x $y) ↪
+    dist_Other (dist_denote (nnf_to_dist $x) ⇒ dist_denote (nnf_to_dist $y));
+
+symbol nnf_to_dist_correct (x : nnf_prop) :
+    π (nnf_denote x = dist_denote (nnf_to_dist x)) ≔
+begin
+    induction
+        {reflexivity}
+        {assume x h; simplify; rewrite left h; reflexivity}
+        {assume x hx y hy; simplify; rewrite left hx; rewrite left hy; reflexivity}
+        {assume x hx y hy; simplify; rewrite left hx; rewrite left hy; reflexivity}
+        {assume x hx y hy; simplify; rewrite left hx; rewrite left hy; reflexivity}
+end;
 
 symbol prepend_each [a] : 𝕃 a → 𝕃 (list a) → 𝕃 (list a);
 rule prepend_each _ □ ↪ □
@@ -406,16 +461,19 @@ end;
 
 
 /******************************************************************************
-*  Distributivit     
+*  Combined Boolean Normal Form
 ******************************************************************************/
 
+// Keep the proposition-valued NNF entry point for existing callers, but the
+// combined normalizer below passes the NNF tree directly to distributivity.
 symbol bool_nnf (p : Prop) ≔ nnf_denote (nnf (nnf_reify p));
 symbol bool_nf (p : Prop) ≔
-  dist_denote (dist_conj (dist (dist_reify (bool_nnf p))));
+  dist_denote (dist_conj (dist (nnf_to_dist (nnf (nnf_reify p)))));
 
 opaque symbol bool_nf_correct (p : Prop) : π (p = bool_nf p) ≔
   ind_eq (nnf_correct (nnf_reify p)) (λ x, x = bool_nf p)
-    (dist_correct (dist_reify (bool_nnf p)));
+    (ind_eq (nnf_to_dist_correct (nnf (nnf_reify p))) (λ x, x = bool_nf p)
+      (dist_correct (nnf_to_dist (nnf (nnf_reify p)))));
 
 opaque symbol bool_bridge (p q : Prop) (same : π (bool_nf p = bool_nf q)) :
   π (p ⇒ q) ≔
