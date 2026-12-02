@@ -55,7 +55,7 @@ verified separately, outside this Boolean normalization.
 
 require open Stdlib.Conj Leo-III-lambdapi-lib.CNFeq;
 
-
+// Symbols used in examples
 symbol a : Prop;
 symbol b : Prop;
 symbol c : Prop;

@@ -55,7 +55,9 @@ symbol applyAny : 𝕃 tactic → Tactic;
  
  symbol applyAllSimplifications ≔ #repeat (applyAny listOfAllSimpRules #orelse #simplify_beta);
 
- symbol applyAllSimplificationsOnce ≔ applyAny listOfAllSimpRules #orelse (#simplify_beta #orelse (#refine "λ openSimpGoal, openSimpGoal"));
+ // The caller handles identity closure after beta/eta normalization. Refining
+ // with a lambda earlier can leave typing constraints on a quantified goal.
+ symbol applyAllSimplificationsOnce ≔ applyAny listOfAllSimpRules #orelse #simplify_beta;
 
  // version of the tactic also applying the arithmatic rules
 
@@ -70,7 +72,8 @@ symbol applyAny : 𝕃 tactic → Tactic;
 
  symbol applyAllSimplificationsWithArithmatic ≔ #repeat ((applyAny listOfAllSimpRules #orelse applyAny listOfAllArithRules) #orelse #simplify_beta);
 
- symbol applyAllSimplificationsWithArithmaticOnce ≔ (applyAny listOfAllSimpRules #orelse applyAny listOfAllArithRules #orelse (#simplify_beta #orelse (#refine "λ openSimpGoal, openSimpGoal")));
+ // The arithmetic variant likewise leaves identity closure to the caller.
+ symbol applyAllSimplificationsWithArithmaticOnce ≔ (applyAny listOfAllSimpRules #orelse applyAny listOfAllArithRules #orelse #simplify_beta);
 
 /******************************************************************************
 *  Definition of Leo-III literal normalization
