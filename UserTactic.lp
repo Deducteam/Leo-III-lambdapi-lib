@@ -48,8 +48,8 @@ symbol applyAny : 𝕃 tactic → Tactic;
      (#rewrite "" "" ∧⊤) ⸬ (#rewrite "" "" ⊤∧) ⸬ (#rewrite "" "" ∧⊥) ⸬ (#rewrite "" "" ⊥∧) ⸬ (#rewrite "" "" ⇒⊤) ⸬ (#rewrite "" "" ⊥⇒) ⸬ (#rewrite "" "" ⊤⇒) ⸬ 
      (#rewrite "" "" ⇒⊥) ⸬ (#rewrite "" "" ⇒_refl) ⸬ (#rewrite "" "" ⇔⊤) ⸬ (#rewrite "" "" ⊤⇔) ⸬ (#rewrite "" "" ⊥⇔) ⸬ (#rewrite "" "" ⇔⊥) ⸬ 
      (#rewrite "" "" ⇔_refl) ⸬ (#rewrite "" "" ¬⊤) ⸬ (#rewrite "" "" ¬⊥) ⸬ (#rewrite "" "" ¬¬ₑ_eq) ⸬ (#rewrite "" "" =⊤) ⸬ (#rewrite "" "" ⊤=) ⸬ 
-     (#rewrite "" "" =⊥) ⸬ (#rewrite "" "" ⊥=) ⸬ (#rewrite "" "" [prop] =_refl) ⸬ (#rewrite "" "" ¬=⊥) ⸬ (#rewrite "" "" ¬⊥=) ⸬ (#rewrite "" "" ¬=⊤) ⸬ 
-     (#rewrite "" "" ¬⊤=) ⸬ (#rewrite "" "" [prop] ¬=_irrefl) ⸬ (#rewrite "" "" [prop] ∀_const) ⸬ (#rewrite "" "" [prop] ∃_const) ⸬ (#rewrite "" "" ¬x=_idem) ⸬ (#rewrite "" "" =¬x_idem) ⸬ 
+     (#rewrite "" "" =⊥) ⸬ (#rewrite "" "" ⊥=) ⸬ (#rewrite "" "" [prop] refl=⊤) ⸬ (#rewrite "" "" ≠⊥) ⸬ (#rewrite "" "" ⊥≠) ⸬ (#rewrite "" "" ≠⊤) ⸬ 
+     (#rewrite "" "" ⊤≠) ⸬ (#rewrite "" "" [prop] ¬refl=⊥) ⸬ (#rewrite "" "" [prop] ∀_const) ⸬ (#rewrite "" "" [prop] ∃_const) ⸬ (#rewrite "" "" ¬x=_idem) ⸬ (#rewrite "" "" =¬x_idem) ⸬ 
      (#rewrite "" "" [prop] polarity_switch) ⸬ (#refine "⊤ᵢ") ⸬ □);
      // the rules and ... are added as Leo omits trivially false literals, we account for this using this rule
  
@@ -86,7 +86,7 @@ with applyAnyAtPos $pat ($t0 ⸬ □) ↪ $t0 $pat;
 symbol LitNormRules ≔ 
     (λ pat: String, (#rewrite "" pat =⊤)) ⸬ (λ pat: String, (#rewrite "" pat ⊤=)) ⸬ 
     (λ pat: String, (#rewrite "" pat =⊥)) ⸬ (λ pat: String, (#rewrite "" pat ⊥=)) ⸬
-    (λ pat: String, (#rewrite "" pat [prop] polarity_switch)) ⸬ (λ pat: String, (#rewrite "" pat [prop] =_refl)) ⸬ □;
+    (λ pat: String, (#rewrite "" pat [prop] polarity_switch)) ⸬ (λ pat: String, (#rewrite "" pat [prop] refl=⊤)) ⸬ □;
 
 
 symbol normalizeTerms ≔ #and (#and (#repeat (#rewrite "" "" ¬⊥)) (#repeat (#rewrite "" "" ¬⊤))) (#repeat (#rewrite "" "" ¬¬ₑ_eq));
@@ -103,7 +103,7 @@ symbol normalizeEqLit ≔
     normalizeTerms)
 ;
 
-symbol close= ≔ (#and (#rewrite "" ".[x in x]" (=_refl o)) (#refine "⊤ᵢ"));
+symbol close= ≔ (#and (#rewrite "" ".[x in x]" (refl=⊤ o)) (#refine "⊤ᵢ"));
 
 symbol closeEq (t: Set) ≔
 (close= #orelse (#and (#rewrite "" ".[x in x = _]" [prop] (=_sym [t])) close=) #orelse (#and (#rewrite "" ".[x in ¬ x = _]" [prop] (=_sym [t])) close=));
@@ -178,7 +178,7 @@ symbol move_¬∃_out [l] [assumeTy:U l] (assumeVar: String) : Tactic ≔ (#and 
  ******************************************************************************/
 
 // Identification of trivially false literals with ⊥
-symbol removeTrivialFalse (pattern: String) ≔ #try ((#rewrite "" pattern [prop] ¬=_irrefl) #orelse (#rewrite "" pattern ¬⊤));
+symbol removeTrivialFalse (pattern: String) ≔ #try ((#rewrite "" pattern [prop] ¬refl=⊥) #orelse (#rewrite "" pattern ¬⊤));
 
 // Normalisation of eqational literals with ⊤ or ⊥ on one side to non-equational ones
 symbol normalizeLiteral (pattern: String) ≔ (#rewrite "" pattern =⊤) #orelse (#rewrite "left" pattern =⊤) #orelse (#rewrite "" pattern =⊥) #orelse (#rewrite "left" pattern =⊥); 
