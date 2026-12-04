@@ -48,14 +48,16 @@ symbol applyAny : 𝕃 tactic → Tactic;
      (#rewrite "" "" ∧⊤) ⸬ (#rewrite "" "" ⊤∧) ⸬ (#rewrite "" "" ∧⊥) ⸬ (#rewrite "" "" ⊥∧) ⸬ (#rewrite "" "" ⇒⊤) ⸬ (#rewrite "" "" ⊥⇒) ⸬ (#rewrite "" "" ⊤⇒) ⸬ 
      (#rewrite "" "" ⇒⊥) ⸬ (#rewrite "" "" ⇒_refl) ⸬ (#rewrite "" "" ⇔⊤) ⸬ (#rewrite "" "" ⊤⇔) ⸬ (#rewrite "" "" ⊥⇔) ⸬ (#rewrite "" "" ⇔⊥) ⸬ 
      (#rewrite "" "" ⇔_refl) ⸬ (#rewrite "" "" ¬⊤) ⸬ (#rewrite "" "" ¬⊥) ⸬ (#rewrite "" "" ¬¬ₑ_eq) ⸬ (#rewrite "" "" =⊤) ⸬ (#rewrite "" "" ⊤=) ⸬ 
-     (#rewrite "" "" =⊥) ⸬ (#rewrite "" "" ⊥=) ⸬ (#rewrite "" "" [prop] =_refl) ⸬ (#rewrite "" "" ¬=⊥) ⸬ (#rewrite "" "" ¬⊥=) ⸬ (#rewrite "" "" ¬=⊤) ⸬ 
-     (#rewrite "" "" ¬⊤=) ⸬ (#rewrite "" "" [prop] ¬=_irrefl) ⸬ (#rewrite "" "" [prop] ∀_const) ⸬ (#rewrite "" "" [prop] ∃_const) ⸬ (#rewrite "" "" ¬x=_idem) ⸬ (#rewrite "" "" =¬x_idem) ⸬ 
+     (#rewrite "" "" =⊥) ⸬ (#rewrite "" "" ⊥=) ⸬ (#rewrite "" "" [prop] refl=⊤) ⸬ (#rewrite "" "" ≠⊥) ⸬ (#rewrite "" "" ⊥≠) ⸬ (#rewrite "" "" ≠⊤) ⸬ 
+     (#rewrite "" "" ⊤≠) ⸬ (#rewrite "" "" [prop] ¬refl=⊥) ⸬ (#rewrite "" "" [prop] ∀_const) ⸬ (#rewrite "" "" [prop] ∃_const) ⸬ (#rewrite "" "" ¬x=_idem) ⸬ (#rewrite "" "" =¬x_idem) ⸬ 
      (#rewrite "" "" [prop] polarity_switch) ⸬ (#refine "⊤ᵢ") ⸬ □);
      // the rules and ... are added as Leo omits trivially false literals, we account for this using this rule
  
  symbol applyAllSimplifications ≔ #repeat (applyAny listOfAllSimpRules #orelse #simplify_beta);
 
- symbol applyAllSimplificationsOnce ≔ applyAny listOfAllSimpRules;
+ // The caller handles identity closure after beta/eta normalization. Refining
+ // with a lambda earlier can leave typing constraints on a quantified goal.
+ symbol applyAllSimplificationsOnce ≔ applyAny listOfAllSimpRules #orelse #simplify_beta;
 
  // version of the tactic also applying the arithmatic rules
 
@@ -70,7 +72,8 @@ symbol applyAny : 𝕃 tactic → Tactic;
 
  symbol applyAllSimplificationsWithArithmatic ≔ #repeat ((applyAny listOfAllSimpRules #orelse applyAny listOfAllArithRules) #orelse #simplify_beta);
 
- symbol applyAllSimplificationsWithArithmaticOnce ≔ (applyAny listOfAllSimpRules #orelse applyAny listOfAllArithRules);
+ // The arithmetic variant likewise leaves identity closure to the caller.
+ symbol applyAllSimplificationsWithArithmaticOnce ≔ (applyAny listOfAllSimpRules #orelse applyAny listOfAllArithRules #orelse #simplify_beta);
 
 /******************************************************************************
 *  Definition of Leo-III literal normalization
@@ -83,7 +86,7 @@ with applyAnyAtPos $pat ($t0 ⸬ □) ↪ $t0 $pat;
 symbol LitNormRules ≔ 
     (λ pat: String, (#rewrite "" pat =⊤)) ⸬ (λ pat: String, (#rewrite "" pat ⊤=)) ⸬ 
     (λ pat: String, (#rewrite "" pat =⊥)) ⸬ (λ pat: String, (#rewrite "" pat ⊥=)) ⸬
-    (λ pat: String, (#rewrite "" pat [prop] polarity_switch)) ⸬ (λ pat: String, (#rewrite "" pat [prop] =_refl)) ⸬ □;
+    (λ pat: String, (#rewrite "" pat [prop] polarity_switch)) ⸬ (λ pat: String, (#rewrite "" pat [prop] refl=⊤)) ⸬ □;
 
 
 symbol normalizeTerms ≔ #and (#and (#repeat (#rewrite "" "" ¬⊥)) (#repeat (#rewrite "" "" ¬⊤))) (#repeat (#rewrite "" "" ¬¬ₑ_eq));
@@ -100,7 +103,7 @@ symbol normalizeEqLit ≔
     normalizeTerms)
 ;
 
-symbol close= ≔ (#and (#rewrite "" ".[x in x]" (=_refl o)) (#refine "⊤ᵢ"));
+symbol close= ≔ (#and (#rewrite "" ".[x in x]" (refl=⊤ o)) (#refine "⊤ᵢ"));
 
 symbol closeEq (t: Set) ≔
 (close= #orelse (#and (#rewrite "" ".[x in x = _]" [prop] (=_sym [t])) close=) #orelse (#and (#rewrite "" ".[x in ¬ x = _]" [prop] (=_sym [t])) close=));
@@ -120,9 +123,24 @@ symbol normAsso_∧ ≔ #repeat (#rewrite "" "" [prop] ∧_assoc);
 
 symbol allCNFids_list ≔ ((#rewrite "" "" [prop] deMorgan_∧) ⸬ (#rewrite "" "" [prop] deMorgan_∨) ⸬ (#rewrite "" "" [prop] ⇒=∨) ⸬ (#rewrite "" "" [prop] ¬⇒=∧¬) ⸬ (#and (#rewrite "" "" [prop] ∧∨_dist_l) normAsso) ⸬ (#and (#rewrite "" "" [prop] ∧∨_dist_r) normAsso) ⸬ (#rewrite "" "" ¬¬ₑ_eq) ⸬ (#rewrite "" "" [prop] ∨_assoc) ⸬ (#rewrite "" "" [prop] ∧_assoc) ⸬ □);
 
+symbol allCNFids_pattern ≔ ((λ pat: String, (#and (#rewrite "" pat [prop] deMorgan_∧) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] deMorgan_∨) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] ⇒=∨) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] ¬⇒=∧¬) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#and (#rewrite "" pat [prop] ∧∨_dist_l) normAsso) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#and (#rewrite "" pat [prop] ∧∨_dist_r) normAsso) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat ¬¬ₑ_eq) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] ∨_assoc) (#try #simplify_beta))) ⸬ 
+                            (λ pat: String, (#and (#rewrite "" pat [prop] ∧_assoc) (#try #simplify_beta))) ⸬ □);
+
+
 symbol boolIds ≔ (applyAny allCNFids_list);
 
+symbol boolIds_pattern (pattern: String) ≔ (applyAnyAtPos pattern allCNFids_pattern);
+
 symbol onlyBoolIds ≔ #and (#repeat boolIds) #reflexivity;
+
+symbol onlyBoolIds_pattern (pattern: String) ≔ #and (#repeat (boolIds_pattern pattern)) #reflexivity;
 
 
 // skolemisazion
@@ -160,7 +178,7 @@ symbol move_¬∃_out [l] [assumeTy:U l] (assumeVar: String) : Tactic ≔ (#and 
  ******************************************************************************/
 
 // Identification of trivially false literals with ⊥
-symbol removeTrivialFalse (pattern: String) ≔ #try ((#rewrite "" pattern [prop] ¬=_irrefl) #orelse (#rewrite "" pattern ¬⊤));
+symbol removeTrivialFalse (pattern: String) ≔ #try ((#rewrite "" pattern [prop] ¬refl=⊥) #orelse (#rewrite "" pattern ¬⊤));
 
 // Normalisation of eqational literals with ⊤ or ⊥ on one side to non-equational ones
 symbol normalizeLiteral (pattern: String) ≔ (#rewrite "" pattern =⊤) #orelse (#rewrite "left" pattern =⊤) #orelse (#rewrite "" pattern =⊥) #orelse (#rewrite "left" pattern =⊥); 
