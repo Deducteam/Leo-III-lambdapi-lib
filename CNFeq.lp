@@ -10,7 +10,7 @@ clausification procedure.
 ---------------------------------------------------------------------------
 */
 
-require open Stdlib.FunExt Stdlib.PropExt Stdlib.Epsilon;
+require open Stdlib.FunExt Stdlib.PropExt Stdlib.Epsilon Stdlib.TypeEpsilon;
 
 /******************************************************************************
 *  Handling of Connectives        
@@ -255,4 +255,18 @@ begin
         refine =⇒ (h x) (h1 x)}
         {assume h1 x;
         refine =⇒ (eq_sym (h x)) (h1 x)}
+end;
+
+// lemma for identifying negated type quantification with εₚ
+opaque symbol ∀ₚ_skolem (p : Set → Prop) :
+    π ((¬ (∀ₚ p)) = (¬ (p (εₚ (λ a : Set, ¬ (p a)))))) ≔
+begin
+    assume p;
+    refine propExt (¬ (∀ₚ p)) (¬ (p (εₚ (λ a : Set, ¬ (p a))))) _ _
+        {assume h;
+        refine εₚᵢ (λ a : Set, ¬ (p a)) _;
+        assume all_not_not_p;
+        refine h (λ a : Set, ¬¬ₑ (p a) (all_not_not_p a));}
+        {assume h all_p;
+        refine h (all_p (εₚ (λ a : Set, ¬ (p a))));};
 end;
