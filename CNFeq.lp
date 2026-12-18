@@ -10,7 +10,7 @@ clausification procedure.
 ---------------------------------------------------------------------------
 */
 
-require open Stdlib.FunExt Stdlib.PropExt Stdlib.Epsilon Stdlib.TypeEpsilon;
+require open Stdlib.FunExt Stdlib.PropExt Stdlib.Epsilon Stdlib.PolyEpsilon;
 
 /******************************************************************************
 *  Handling of Connectives        
