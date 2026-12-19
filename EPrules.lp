@@ -10,7 +10,7 @@ the current implementation of the Lambdapi-producing version of Leo-III.
 
 require open Stdlib.HOL;
 require open Stdlib.PropExt;
-require open Stdlib.FunExt;
+require open Stdlib.FunExt Leo-III-lambdapi-lib.CNFeq;
 
 
 /******************************************************************************
@@ -240,24 +240,15 @@ end;
 
 // Lemma for lifting literals by eta-extending both sides
 
-opaque symbol eta_exp_eq [a b: Set] (f : τ a → τ b): 
-    π (f = (λ x, f x)) ≔
-begin
-    assume a b f;
-    refine funExt f (λ x, f x) _;
-    assume x;
-    reflexivity
-end;
-
 opaque symbol expand_lit [a b : Set] (f g : τ a → τ b): 
     π (¬ (f = g) = ¬ ((λ x, f x) = (λ x, g x))) ≔
 begin
     assume a b f g;
     refine propExt (¬ (f = g)) (¬ ((λ x, f x) = (λ x, g x))) _ _
         {assume h;
-        rewrite left eta_exp_eq; rewrite left eta_exp_eq;
+        rewrite left eta_exp; rewrite left eta_exp;
         refine h}
         {assume h;
-        rewrite eta_exp_eq f; rewrite eta_exp_eq g;
+        rewrite eta_exp f; rewrite eta_exp g;
         refine h}
 end;

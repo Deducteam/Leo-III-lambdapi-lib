@@ -55,7 +55,7 @@ verified separately, outside this Boolean normalization.
 
 // The syntax, computations and correctness proofs are defined in CNFCore.lp.
 // This interface retains LP proposition reification, examples and bool_bridge.
-require open Stdlib.Conj Leo-III-lambdapi-lib.CNFeq Leo-III-lambdapi-lib.CNFCore;
+require open Stdlib.Conj Leo-III-lambdapi-lib.CNFCore;
 
 // Symbols used in examples
 symbol a : Prop;

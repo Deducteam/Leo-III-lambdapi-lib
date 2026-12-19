@@ -2,7 +2,7 @@
    Moved from CNF.lp without changing declarations or proof bodies.
    LP proposition reification and public bridges remain in CNF.lp. */
 
-require open Stdlib.Conj Leo-III-lambdapi-lib.CNFeq;
+require open Stdlib.Conj Stdlib.PropExt;
 
 /******************************************************************************
 *  Negation Normal Form       
@@ -282,9 +282,9 @@ begin
             simplify prepend_each; rewrite dist_denote_correct_⸬; simplify dist_denote; rewrite left dist_denote_correct_++; simplify dist_denote;
             rewrite cartesian_prepend_⸬_++; rewrite left dist_denote_correct_++; simplify dist_denote; rewrite left h0 (n0 ⸬ n); rewrite cartesian_prepend_⸬_++; 
             simplify prepend_each; rewrite dist_denote_correct_⸬; simplify dist_denote; rewrite left dist_denote_correct_++; simplify dist_denote;
-            rewrite h0 n; rewrite dist_disj_corr_++; rewrite dist_disj_corr_++; rewrite ∨_sym;
+            rewrite h0 n; rewrite dist_disj_corr_++; rewrite dist_disj_corr_++; rewrite ∨_com;
             have ∧_sym_3 : Π x, Π y, Π z, π ((x ∧ y ∧ z) = (y ∧ x ∧ z))
-                {assume x y z; rewrite ∧_sym; rewrite ∧_assoc; rewrite .[x in (_ ∧ x) = _] ∧_sym; 
+                {assume x y z; rewrite ∧_com; rewrite ∧_assoc; rewrite .[x in (_ ∧ x) = _] ∧_com;
                 reflexivity};
             rewrite ∧_assoc; rewrite ∧_assoc; rewrite .[x in (_ ∧ x) = _] ∧_sym_3; 
             reflexivity}} 

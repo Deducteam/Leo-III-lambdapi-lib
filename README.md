@@ -14,7 +14,7 @@ This repository contains encodings of various inference rules and meta-theorems 
   CNF syntax, normalization computations and correctness proofs shared by LP verification and Rocq export.
 
 - **`CNFeq.lp`**  
-  Encoding of the rules used in the clausification procedure of Leo-III as equalities. Used with the rewrite tactic in the current implementation.
+  Equalities for clausification, including term and type Skolemization and quantifier transformations.
   
 - **`EPrules.lp`**  
   Encodes the rules of the calculus **EP** [6], as implemented in Leo-III.
@@ -27,9 +27,15 @@ This repository contains encodings of various inference rules and meta-theorems 
 - **`UserTactic.lp`**  
   Defines user-defined tactics applied in the verification of Leo-III proofs. This includes:
   - Exhaustive application of Boolean identities to verify term simplification inferences.
-  - Exhaustive application of Boolean identities to verify clausification steps.
+  - Pattern-directed Boolean rewriting for non-reflective clausification verification.
   - Automated replacement of trivially false literals (e.g. ¬⊤) with ⊥ to simplify subsequent removal from clauses.
   - Normalization of equational literals with ⊤ or ⊥ on the left- or right-hand side.
+
+- **`Miniscoping.lp`**
+  Equalities for replaying recorded miniscoping steps.
+
+- **`TptpArithmatic.lp`**
+  TPTP arithmetic symbols and the simplification facts used by Leo-III.
 
 ## Dependencies
 
