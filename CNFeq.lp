@@ -10,33 +10,11 @@ clausification procedure.
 ---------------------------------------------------------------------------
 */
 
-require open Stdlib.FunExt Stdlib.PropExt Stdlib.Epsilon;
+require open Stdlib.FunExt Stdlib.PropExt Stdlib.Epsilon Stdlib.PolyEpsilon;
 
 /******************************************************************************
 *  Handling of Connectives        
 ******************************************************************************/
-
-opaque symbol ∨_sym x y : π ((x ∨ y) = (y ∨ x))≔
-begin
-  assume x y;
-  refine propExt (x ∨ y) (y ∨ x) _ _
-    {assume h0;
-    refine ∨ₑ h0 _ _
-      {assume h1; refine ∨ᵢ₂ h1}
-      {assume h1; refine ∨ᵢ₁ h1}}
-    {assume h0;
-    refine ∨ₑ h0 _ _
-      {assume h1; refine ∨ᵢ₂ h1}
-      {assume h1; refine ∨ᵢ₁ h1}}
-end;
-
-opaque symbol ∧_sym x y : π ((x ∧ y) = (y ∧ x))≔
-begin
-  assume x y;
-  refine propExt (x ∧ y) (y ∧ x) _ _
-    {assume h; refine ∧ᵢ (∧ₑ₂ h) (∧ₑ₁ h)}
-    {assume h; refine ∧ᵢ (∧ₑ₂ h) (∧ₑ₁ h)}
-end;
 
 opaque symbol ¬x=_idem : Π x, 
     π (((¬ x) = x) = ⊥)≔
@@ -59,22 +37,6 @@ begin
     assume x;
     rewrite =_sym x (¬ x);
     refine ¬x=_idem x
-end;
-
-opaque symbol =⊥' x : π (¬ (x = ⊥) = x)≔
-begin
-	assume x;
-	rewrite =⊥;
-	rewrite ¬¬ₑ_eq;
-	reflexivity
-end;
-
-opaque symbol ⊥=' x : π (¬ (⊥ = x) = x)≔
-begin
-	assume x;
-	rewrite ⊥=;
-	rewrite ¬¬ₑ_eq;
-	reflexivity
 end;
 
 /******************************************************************************
@@ -144,18 +106,12 @@ end;
 
 // Skolemisazion
 
-opaque symbol εᵢ_rev :  Π [a: Set], Π p: (τ a → Prop),  
-    π (p (ε p)) → π (∃ p)≔
-begin
-    assume a p h;
-    refine =⇒ (eq_sym (eta_exp_∃ p)) (∃ᵢ [a] [p] (ε p) h)
-end;
-
 opaque symbol ∃_skolem (a: Set) (p: τ (a ⤳ o)) :  
     π ((∃ p) = (p (ε p)))≔
 begin
     assume a p;
-    refine propExt (∃ p) (p (ε p)) (εᵢ [a] p) (εᵢ_rev [a] p)
+    refine propExt (∃ p) (p (ε p)) (εᵢ [a] p)
+        (λ h, =⇒ (eq_sym (eta_exp_∃ p)) (εₑ p h))
 end;
 
 opaque symbol ∀_skolem (a: Set) (p: τ (a ⤳ o)) :  
@@ -247,12 +203,16 @@ begin
         refine =⇒ (eq_sym (∀∨_dist_r t a p)) H0};
 end;
 
-opaque symbol ∀_ext [t: Set] [p q] : π(`∀ (x : τ t), p x = q x) → π ((`∀ (x: τ t), p x) = (`∀ (x: τ t), q x))≔
+// lemma for identifying negated type quantification with εₚ
+opaque symbol ∀ₚ_skolem (p : Set → Prop) :
+    π ((¬ (∀ₚ p)) = (¬ (p (εₚ (λ a : Set, ¬ (p a)))))) ≔
 begin
-    assume t p q h;
-    refine propExt (`∀ (x: τ t), p x) (`∀ (x: τ t), q x) _ _
-        {assume h1 x;
-        refine =⇒ (h x) (h1 x)}
-        {assume h1 x;
-        refine =⇒ (eq_sym (h x)) (h1 x)}
+    assume p;
+    refine propExt (¬ (∀ₚ p)) (¬ (p (εₚ (λ a : Set, ¬ (p a))))) _ _
+        {assume h;
+        refine εₚᵢ (λ a : Set, ¬ (p a)) _;
+        assume all_not_not_p;
+        refine h (λ a : Set, ¬¬ₑ (p a) (all_not_not_p a));}
+        {assume h all_p;
+        refine h (all_p (εₚ (λ a : Set, ¬ (p a))));};
 end;

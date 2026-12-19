@@ -10,7 +10,12 @@ clean:
 	rm -f $(OBJ)
 
 install: $(OBJ)
-	lambdapi install
+	@set -e; \
+	 staging=$$(mktemp -d); \
+	 trap 'rm -rf "$$staging"' EXIT; \
+	 cp -p lambdapi.pkg $(SRC) $(OBJ) "$$staging/"; \
+	 cd "$$staging"; \
+	 lambdapi install
 
 uninstall:
 	lambdapi uninstall
